@@ -67,3 +67,13 @@ One reload is enough; if Web still refuses, report and stop - do not click blind
 - Refs from `snapshot()` die after navigation - take a fresh snapshot after every page change.
 - A step failed twice - take a new `snapshot()` and use its fresh refs; never guess CSS selectors.
 - Close tabs you opened for the task.
+## Find a group across ALL accounts + download media (checked 25.12)
+
+The chat the user means can live under a different account than expected - check every account before reporting failure.
+
+1. Switch accounts: navigate `https://web.telegram.org/a/?account=N` (N = position in the menu list). Reopen the menu afterwards and confirm the FIRST menu item is the needed account. Same-named chats can exist under several accounts with different content.
+2. Search: click `input[placeholder*="Search"]`, type the name, wait 3 s. Results split into local hits ("Chats and contacts") and "Global search" (public channels/bots, lines like "2 subscribers"). Local rows are `a.ListItem` / `.chat-item-clickable`; pick by innerText (name AND member hint like "10 members"), `scrollIntoView({block:'center'})` then `mouse.click` its center. Verify `.MiddleHeader .fullName`.
+3. Forum groups: the left panel lists topics (e.g. Главная / Медиа / General). Click a topic row - the hash becomes `#-100..._<topicId>`. Files often live in the topic named «Медиа». Message senders, captions and file names are inside `.Message` innerText.
+4. Download a file: scrollIntoView the `.Message` with it, `mouse.click(x, y, { button: 'right' })` on the bubble, wait 1 s, click the menu item with EXACT text «Download». The file lands in the browser's Downloads folder with its original name (poll `ls -lat Downloads`). Works for videos and documents, no viewer needed. Do NOT fetch `/progressive/` video URLs from page JS - the service worker redirects such fetches to the HTML page.
+5. Only download media relevant to the task/company. Filter by file name, caption and sender; skip other people's screenshots and forwarded junk.
+6. Shared media panel: click `.MiddleHeader .fullName`, then the tab (`.yrxgAXFU`) Media/Files/Links/Music/GIF/Voice. The grid renders below the tabs - if you see nothing, scroll the panel container; video tiles carry `[class*="duration"]` badges (e.g. «3:56»).
