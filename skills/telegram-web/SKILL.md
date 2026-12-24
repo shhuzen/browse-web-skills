@@ -67,6 +67,7 @@ One reload is enough; if Web still refuses, report and stop - do not click blind
 - Refs from `snapshot()` die after navigation - take a fresh snapshot after every page change.
 - A step failed twice - take a new `snapshot()` and use its fresh refs; never guess CSS selectors.
 - Close tabs you opened for the task.
+<<<<<<< HEAD
 ## Find a group across ALL accounts + download media (checked 25.12)
 
 The chat the user means can live under a different account than expected - check every account before reporting failure.
@@ -77,3 +78,34 @@ The chat the user means can live under a different account than expected - check
 4. Download a file: scrollIntoView the `.Message` with it, `mouse.click(x, y, { button: 'right' })` on the bubble, wait 1 s, click the menu item with EXACT text «Download». The file lands in the browser's Downloads folder with its original name (poll `ls -lat Downloads`). Works for videos and documents, no viewer needed. Do NOT fetch `/progressive/` video URLs from page JS - the service worker redirects such fetches to the HTML page.
 5. Only download media relevant to the task/company. Filter by file name, caption and sender; skip other people's screenshots and forwarded junk.
 6. Shared media panel: click `.MiddleHeader .fullName`, then the tab (`.yrxgAXFU`) Media/Files/Links/Music/GIF/Voice. The grid renders below the tabs - if you see nothing, scroll the panel container; video tiles carry `[class*="duration"]` badges (e.g. «3:56»).
+=======
+
+## Read MULTIPLE chats (workflow, added 25.12)
+
+When the task names several chats, loop this cycle per chat and aggregate at the end:
+1. Search -> open -> verify header (`.MiddleHeader .fullName`) -> read what the task needs -> close nothing (Telegram keeps all open chats in the left list, no cleanup needed).
+2. After each chat write down 2-3 lines of notes (chat name, account, key messages with dates) BEFORE moving on - do not hold everything in memory.
+3. Final report: one block per chat in the order the task listed them, then a short summary. If one chat is missing, keep going through the rest and report the gap at the end.
+
+## Read a chat from DATE to DATE (added 25.12)
+
+Two ways, combine if the range is long:
+1. **Jump to date**: open the chat, click the date text in the middle header (or the search-in-chat icon -> date icon) - Telegram opens a calendar. Pick the start date; the pane scrolls to that day. Read forward until you pass the end date; stop extracting there.
+2. **Extract and filter (precise)**: pull messages with their datetimes and filter in JS:
+```js
+await page.evaluate(() => [...document.querySelectorAll('.message-list-item')]
+  .map(el => ({ d: el.querySelector('[title]')?.getAttribute('title') || el.dataset.title || '',
+                t: el.querySelector('.text-content')?.innerText || '' }))
+  .filter(x => x.d >= '2026-12-01' && x.d <= '2026-12-24'))   // подставь свой диапазон
+```
+Dates in Telegram Web render like «12 дек в 13:07» - if you filter strings, normalize first, or extract the ISO time from `el.querySelector('.time')` / title attributes and filter on it. Long ranges: scroll up to load older messages (the pane lazy-loads), re-run the extraction until the earliest loaded date passes your start date.
+3. Report: first and last message dates actually read, count of messages in range, then the content.
+
+## Voice messages (added 25.12)
+
+1. Find the voice bubble (`.VoiceMessage` or a row with the play button).
+2. Right-click the bubble -> menu item «Download» (same recipe as media). The file lands in Downloads as an .oga/.ogg.
+3. Transcribe locally (nothing leaves the PC): `python transcribe.py <file> ru  # any local STT, e.g. faster-whisper` (language: ru, ar, en or auto).
+4. Report: who sent it, duration, transcription. Long audios take minutes on CPU - say so before starting.
+5. If right-click menu has no Download (some clients), forward the voice to Saved Messages and retry there, or ask the user to send the file.
+>>>>>>> 8ca763c (telegram-web: multi-chat reading, date-range extraction, voice transcription (generic STT))
