@@ -1,10 +1,10 @@
 ---
 name: email-web
 description: "Email through the user's own logged-in Chrome via MCP browse: Mail.ru, Yandex Mail (Yandex 360), and Gmail - check account, read inbox/threads, search by sender/subject/date range, write/reply/forward, attach and send files, download attachments, transcribe audio attachments. Load before any email task."
-version: 1.1.0
+version: 1.1.2
 author: shhuzen
 license: MIT
-platforms: [any]
+platforms: [windows, macos, linux]
 requires: browse MCP (Chrome DevTools extension, real user browser)
 metadata:
   tags: [email, mailru, yandex, gmail, web, browse, attachments]

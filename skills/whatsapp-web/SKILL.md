@@ -1,10 +1,10 @@
 ---
 name: whatsapp-web
 description: "WhatsApp via WhatsApp Web in the user's own Chrome (MCP browse): check account, read 1 or multiple chats, date ranges, send text and files/photos, download documents/media, download and transcribe voice messages (ГС). Load before any WhatsApp task."
-version: 1.1.0
+version: 1.1.2
 author: shhuzen
 license: MIT
-platforms: [any]
+platforms: [windows, macos, linux]
 requires: browse MCP (Chrome DevTools extension, real user browser)
 metadata:
   tags: [whatsapp, web, browse, messaging, files, voice]

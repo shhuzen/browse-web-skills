@@ -1,10 +1,10 @@
 ---
 name: telegram-web
 description: "Telegram via Telegram Web in the user's own Chrome (MCP browse): multi-account switch, read 1 or multiple chats, date ranges, forum topics, send text and files/photos, download media, transcribe voice messages. Load before any Telegram task."
-version: 1.1.0
+version: 1.1.2
 author: shhuzen
 license: MIT
-platforms: [any]
+platforms: [windows, macos, linux]
 requires: browse MCP (Chrome DevTools extension, real user browser)
 metadata:
   tags: [telegram, web, browse, messaging, files, voice]
@@ -75,19 +75,32 @@ Telegram Web renders human date group headers (`.sticky-date` / `.message-date-g
 
 ## Send a file or photo (NO OS dialog!)
 
-Never rely on a native Windows file-picker dialog - use Playwright `setInputFiles` directly on `<input type="file">`:
+Telegram Web `/a/` does NOT keep `<input type="file">` in the DOM (even after clicking `Add attachment`). Never rely on a native OS file-picker dialog - paste the file via `ClipboardEvent('paste')` directly into `#editable-message-text`:
 1. Open the target chat and verify `.MiddleHeader .fullName`.
-2. Click the paperclip attach button (`button[title*="Attach"]`, `.AttachMenu button`, or its ref from `snapshot({ interactive: true })`) so Telegram mounts the file input(s), OR inspect existing `input[type="file"]` elements in DOM.
-3. Choose the right `<input type="file">`:
-   - Photo/video (compressed media): `input[type="file"][accept*="image"]` (or `#attach-photo-input` / first matching `accept*="image"`).
-   - Document / any file (uncompressed): `input[type="file"]:not([accept*="image"])` or `#attach-file-input` (check `accept` via `page.evaluate(() => [...document.querySelectorAll('input[type=file]')].map((i,idx)=>({idx, id:i.id, accept:i.accept})))`).
-4. Upload directly:
+2. Encode the local file to base64 in terminal (e.g. `python3 -c "import base64,pathlib; print(base64.b64encode(pathlib.Path(r'C:/path/to/file.ext').read_bytes()).decode())"`).
+3. In ONE `browse.execute` call, paste the `File` into `#editable-message-text`, wait for the `#portals` send modal, enter optional caption into `#editable-message-text-modal`, and click `#portals button.primary` (Send):
    ```js
-   await page.locator('input[type="file"]').nth(IDX).setInputFiles('C:/full/path/to/file.pdf');
+   const b64 = '<BASE64_HERE>';
+   await page.evaluate(async ({ b64, name, mime }) => {
+     const bin = atob(b64);
+     const bytes = new Uint8Array(bin.length);
+     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+     const dt = new DataTransfer();
+     dt.items.add(new File([bytes], name, { type: mime }));
+     const box = document.querySelector('#editable-message-text');
+     box.focus();
+     box.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
+   }, { b64, name: 'report.txt', mime: 'text/plain' });
+   await page.locator('#editable-message-text-modal').waitFor({ state: 'visible', timeout: 5000 });
+   // Optional caption:
+   await page.locator('#editable-message-text-modal').click();
+   await page.keyboard.type('Caption text');
+   // Send button inside the #portals modal (do NOT click #editable-message-text underneath!):
+   await page.locator('#portals button.primary').last().click();
+   await page.waitForTimeout(3000);
    ```
-5. Wait 1-2 s for the send modal (`.SendFileModal` / `.Modal`) to appear. If a caption is requested, type it into the modal caption input (`#editable-message-text-modal` or modal `contenteditable`).
-6. Click the modal `Send` / `Отправить` button (via `snapshot({ interactive: true })` ref).
-7. Wait 2-4 s and verify the new `.message-list-item.own` in the chat shows the file name / media bubble (and no upload error).
+4. Verify the last `.Message.own` in the chat shows the file name / media bubble (and no upload error). Never re-send without checking first.
+*(Fallback if a Telegram Web version exposes `<input type="file">`: `page.locator('input[type="file"]').setInputFiles(fullPath)` also works without OS dialogs.)*
 
 ## Download files, photos, videos
 
