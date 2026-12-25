@@ -1,7 +1,7 @@
 ---
 name: whatsapp-web
 description: "WhatsApp via WhatsApp Web in the user's own Chrome (MCP browse): check account, read 1 or multiple chats, date ranges, send text and files/photos, download documents/media, download and transcribe voice messages (ГС). Load before any WhatsApp task."
-version: 1.1.2
+version: 1.1.3
 author: shhuzen
 license: MIT
 platforms: [windows, macos, linux]
@@ -26,14 +26,13 @@ Work like a person in the user's own logged-in Chrome (`https://web.whatsapp.com
 
 - Reuse an open `web.whatsapp.com` tab (`tabs` list) or open `https://web.whatsapp.com` and wait for chat list (`#pane-side`).
 - If a QR code appears, call `handoff()` so the user scans it with their phone.
-- **Check active account:** click the profile avatar (top-left) or open Settings/Profile to read the display name and phone number, then close the panel.
+- **Check active account (fast, no UI hijack):** read `localStorage.getItem('last-wid-md')` via `page.evaluate()` (returns phone digits like `"15551234567:..."`), OR click the profile avatar -> read name/phone -> **always return to chats via `button[aria-label="Чаты"], button[aria-label="Chats"], button[aria-label="Назад"], button[aria-label="Back"]`** (`Escape` does NOT close the profile sidebar!).
 
 ## Find a chat and read 1 or MULTIPLE chats
 
-1. Click the search box above the chat list (ref from `snapshot({ interactive: true })`, or `div[contenteditable="true"][data-tab="3"]` / `input[aria-label*="Search"]` / `"Поиск"`).
-2. Type the contact name (or part of it / phone digits), wait 2 s.
-3. Click the exact matching row in `#pane-side`.
-4. Verify the open chat header (`#main header` title text) matches the target chat.
+1. If the chat is already visible in `#pane-side`, click it directly - no need to search! Otherwise click `#side input[aria-label*="Поиск"], #side input[aria-label*="Search"], #side [contenteditable="true"]` (`locator(...).first().click()`), type the contact name, wait 2 s.
+2. **Open the chat row via Playwright `.click()` or `mouse.click` on `boundingBox()` center** (e.g. `await page.locator('#pane-side [role="listitem"]', { hasText: 'Name' }).first().click()`). NEVER use plain DOM `row.click()` inside `page.evaluate()` - React in WhatsApp Web ignores synthetic DOM clicks and leaves `#main` blank!
+3. Wait 1.5-2 s and verify `#main header` title text matches the target chat.
 5. **Read messages compactly** via `page.evaluate()` (keep under 8000 chars):
    ```js
    await page.evaluate(() => [...document.querySelectorAll('#main [data-pre-plain-text]')].slice(-30).map(el => ({
@@ -108,7 +107,7 @@ Only when the task explicitly targets a second number signed into WhatsApp Deskt
 
 ## General browse discipline
 
-- Call `snapshot()` directly as a global function - NEVER `page.snapshot()`.
+- Call `snapshot()` directly as a global function - NEVER `page.snapshot()`. Never declare `const state = ...` (`state` is a reserved browse global).
 - Batch multi-step sequences (search -> click -> wait -> extract DOM) inside ONE `execute` call instead of 1 click per call - much faster and avoids loop-guard limits.
 - Always re-`snapshot()` after navigation or popup open.
 - Close tabs you opened when finished.

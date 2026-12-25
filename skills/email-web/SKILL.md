@@ -88,7 +88,7 @@ Never open a native Windows file dialog - use `setInputFiles` on `<input type="f
 
 ## General browse discipline
 
-- Call `snapshot()` directly as a global function - NEVER `page.snapshot()`.
+- Call `snapshot()` directly as a global function - NEVER `page.snapshot()`. Never declare `const state = ...` (`state` is a reserved browse global).
 - Batch multi-step sequences (open -> search -> extract DOM) inside ONE `execute` call instead of 1 click per call - much faster and avoids loop-guard limits.
 - Always re-`snapshot()` after navigation, search, or opening compose.
 - Close tabs you opened when finished (leave the user's pre-existing tabs open).

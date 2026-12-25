@@ -126,7 +126,8 @@ Telegram Web `/a/` does NOT keep `<input type="file">` in the DOM (even after cl
 
 ## General browse discipline
 
-- Call `snapshot()` directly as a global function - NEVER `page.snapshot()`.
+- Call `snapshot()` directly as a global function - NEVER `page.snapshot()`. Never declare `const state = ...` (`state` is a reserved browse global).
+- After `Open menu`, if `.MenuPortal .backdrop?.click()` in `evaluate` doesn't close the menu, use `page.mouse.click(500, 300)` (never `Escape` when a chat is already open).
 - Batch multi-step sequences (search -> click -> wait -> extract DOM) inside ONE `execute` call instead of 1 click per call - much faster and avoids loop-guard limits.
 - Always take a fresh `snapshot()` after navigation or modal open.
 - Close tabs you opened when finished.
