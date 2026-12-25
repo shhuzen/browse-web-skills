@@ -1,7 +1,7 @@
 ---
 name: whatsapp-web
 description: "WhatsApp via WhatsApp Web in the user's own Chrome (MCP browse): check account, read 1 or multiple chats, date ranges, send text and files/photos, download documents/media, download and transcribe voice messages (ГС). Load before any WhatsApp task."
-version: 1.1.3
+version: 1.1.4
 author: shhuzen
 license: MIT
 platforms: [windows, macos, linux]
@@ -73,9 +73,9 @@ Do NOT click buttons that open a native Windows file-picker dialog - inject file
    ```
    - **Document / PDF / archive / any file:** pick the input with `accept="*"` (or no `image/*` restriction).
    - **Photo / Video:** pick the input with `accept*="image"`.
-4. Attach directly without OS dialog:
+4. Attach directly without OS dialog (note: `browse` restricts filesystem paths in `setInputFiles` to its temp root; inline `{ name, data }` with base64 works for ANY file on disk, or copy the file to temp first):
    ```js
-   await page.locator('input[type="file"]').nth(IDX).setInputFiles('C:/full/path/to/file.pdf');
+   await page.locator('input[type="file"]').nth(IDX).setInputFiles({ name: 'file.pdf', data: '<BASE64_HERE>' });
    ```
 5. Wait 1-2 s for the media/document preview screen. If a caption is requested, type it in the preview caption box.
 6. Click the Send button (`[data-icon="send"]`, `[aria-label="Send"]` / `"Отправить"`, or its ref from `snapshot()`).

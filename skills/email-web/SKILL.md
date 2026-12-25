@@ -1,7 +1,7 @@
 ---
 name: email-web
 description: "Email through the user's own logged-in Chrome via MCP browse: Mail.ru, Yandex Mail (Yandex 360), and Gmail - check account, read inbox/threads, search by sender/subject/date range, write/reply/forward, attach and send files, download attachments, transcribe audio attachments. Load before any email task."
-version: 1.1.4
+version: 1.1.5
 author: shhuzen
 license: MIT
 platforms: [windows, macos, linux]
@@ -47,7 +47,7 @@ Keep every `page.evaluate()` return compact (<= 8000 chars): only sender, subjec
 - **Yandex Mail:**
   - Read inbox rows via `snapshot()` or `page.evaluate()` on message list items (`.qa-MessagesListItem` / `.mail-MessageSnippet-Item` / `[data-testid*="message"]`).
   - Search: navigate directly to `https://mail.yandex.ru/#search?request=<urlencoded>` or focus `input.textinput__control`, type query, press `Enter`; filter visible rows by date for date ranges.
-  - Compose: navigate directly to `https://mail.yandex.ru/#compose` (or click `"Написать"`), wait 2 s, then take `snapshot({ interactive: true })` to get exact refs for To, Subject, Body, and Send (do NOT guess `[data-qa]` selectors!).
+  - Compose: navigate directly to `https://mail.yandex.ru/#compose` (or click `"Написать"`), wait 2 s. Typical Yandex 360 selectors: **To** `.composeYabbles` / `[aria-label="Кому"]` (click -> type -> `Enter`), **Subject** `input[name="subject"]`, **Body** `.cke_wysiwyg_div`, **Send** button `"Отправить"` (confirm via `snapshot({ interactive: true })` if layout differs).
 - **Gmail:**
   - Use Gmail's exact search operators directly in the search box or URL `#search/<query>`:
     `from:sender@example.com`, `subject:"word"`, `has:attachment`, `after:2026/12/01 before:2026/12/25`.
@@ -68,10 +68,11 @@ Never open a native Windows file dialog - use `setInputFiles` on `<input type="f
      await page.evaluate(() => [...document.querySelectorAll('input[type="file"]')].map((i, idx) => ({ idx, name: i.name, accept: i.accept, cls: i.className.slice(0, 60) })))
      ```
    - Mail.ru, Yandex Mail, and Gmail mount an `<input type="file">` inside the compose window (if count is 0, click the paperclip / `"Прикрепить файл"` button once or look inside the compose dialog container).
-   - Inject file(s) directly:
+   - Inject file(s) directly (note: `browse` restricts filesystem paths in `setInputFiles` to its temp root; passing inline `{ name, data }` with base64 works for ANY local file without copying):
      ```js
-     await page.locator('input[type="file"]').nth(IDX).setInputFiles('C:/full/path/to/file.pdf');
+     await page.locator('input[type="file"]').nth(IDX).setInputFiles({ name: 'file.pdf', data: '<BASE64_HERE>' });
      ```
+     *(Or copy the file into the temp folder first and pass the temp path.)*
    - Wait 2-5 s until the attachment chip shows the file name and upload progress reaches 100% (no spinner/uploading state).
 4. Show draft details and confirm (unless self-email or explicitly instructed verbatim), then click `"Отправить"` / `"Send"`.
 5. Wait 3 s, open **Sent / Отправленные**, and verify the sent email (subject, recipient, and attachment badge if attached) is present. Quote it in `Проверка: ...`.
