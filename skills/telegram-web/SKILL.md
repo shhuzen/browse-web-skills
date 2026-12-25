@@ -1,7 +1,7 @@
 ---
 name: telegram-web
 description: "Telegram via Telegram Web in the user's own Chrome (MCP browse): multi-account switch, read 1 or multiple chats, date ranges, forum topics, send text and files/photos, download media, transcribe voice messages. Load before any Telegram task."
-version: 1.1.2
+version: 1.1.3
 author: shhuzen
 license: MIT
 platforms: [windows, macos, linux]
@@ -30,17 +30,17 @@ If Telegram Web shows a login/QR screen, hand off to the user (`handoff()`) to s
 
 Never trust a remembered account list - read it from the page:
 1. Reuse an open `web.telegram.org/a/` tab (`tabs` list) or open `https://web.telegram.org/a/`.
-2. Click menu (`await page.getByRole('button', { name: 'Open menu' }).click()`), then `snapshot()`.
-3. The FIRST menu item is the active account; items below are other logged-in accounts (`?account=1`, `?account=2`, `?account=3` ...).
-4. Switch with `await page.goto('https://web.telegram.org/a/?account=N', { waitUntil: 'domcontentloaded' })` and reopen the menu to verify the active account is first. Press `Escape` to close the menu.
+2. Click menu (`await page.getByRole('button', { name: 'Open menu' }).click()`), wait 500 ms, and read the account rows at the top of the menu.
+3. The VERY FIRST account row (`index 0`) is the active account (e.g. if you see `q`, then `shhuzen`, then `عبد الله بن عمر`, then `q` is active and `shhuzen` is NOT active yet!).
+4. To switch, either click the target account row directly in the open menu OR `await page.goto('https://web.telegram.org/a/?account=N', { waitUntil: 'domcontentloaded' })`, then reopen the menu to verify the target account is now `index 0`. Press `Escape` to close the menu.
 
 ## Find a chat, contact, or group across ALL accounts
 
 Contacts may be saved in another language/script (e.g. Arabic or nickname) or under a different account:
 1. Click the left global search input `#telegram-search-input` (avoid generic `input[placeholder*="Search"]`, which matches 2 inputs when in-chat search is open), type a short part of the name (`delay: 60`), wait 2-3 s.
    *(Tip: To open Saved Messages, either press `Escape` to exit search and click `Open menu` -> `Saved Messages`, or type `Saved Messages` / `Избранное` in `#telegram-search-input`. Do NOT use `#me` hash - Web `/a/` drops it.)*
-2. Check local results under "Chats and contacts" (skip "Global search" public channels unless asked). Match by name and member hint.
-3. Click the chat row (if normal click fails, scroll row into view and `mouse.click` its center or click `.ListItem-button`).
+2. Read ONLY search results inside `.LeftSearch .ListItem` (NEVER bare `.ListItem`, which matches the hidden background chat list!). Read each row's `.fullName` (not raw `innerText`, which starts with the avatar initial letter). Skip "Global Search" public channels unless asked.
+3. Click `.LeftSearch .ListItem-button` via Playwright locator `.click()` (or `mouse.click` on its `boundingBox()` center - plain DOM `row.click()` in React often does nothing).
 4. Verify header: `document.querySelector('.MiddleHeader .fullName')?.innerText`.
 5. If not found on the active account, switch `?account=N` across all logged-in accounts and retry with shorter parts of the name before reporting missing.
 6. **Forum groups:** left pane shows topics (e.g. Главная / Медиа / General). Click a topic row (URL becomes `#-100..._<topicId>`).
@@ -80,6 +80,8 @@ Telegram Web `/a/` does NOT keep `<input type="file">` in the DOM (even after cl
 2. Encode the local file to base64 in terminal (e.g. `python3 -c "import base64,pathlib; print(base64.b64encode(pathlib.Path(r'C:/path/to/file.ext').read_bytes()).decode())"`).
 3. In ONE `browse.execute` call, paste the `File` into `#editable-message-text`, wait for the `#portals` send modal, enter optional caption into `#editable-message-text-modal`, and click `#portals button.primary` (Send):
    ```js
+   await page.keyboard.press('Escape'); // dismiss any leftover MenuPortal backdrop
+   await page.waitForTimeout(300);
    const b64 = '<BASE64_HERE>';
    await page.evaluate(async ({ b64, name, mime }) => {
      const bin = atob(b64);
@@ -92,11 +94,11 @@ Telegram Web `/a/` does NOT keep `<input type="file">` in the DOM (even after cl
      box.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt }));
    }, { b64, name: 'report.txt', mime: 'text/plain' });
    await page.locator('#editable-message-text-modal').waitFor({ state: 'visible', timeout: 5000 });
-   // Optional caption:
-   await page.locator('#editable-message-text-modal').click();
+   // Optional caption (use force: true in case MenuPortal backdrop is still fading):
+   await page.locator('#editable-message-text-modal').click({ force: true });
    await page.keyboard.type('Caption text');
    // Send button inside the #portals modal (do NOT click #editable-message-text underneath!):
-   await page.locator('#portals button.primary').last().click();
+   await page.locator('#portals button.primary').last().click({ force: true });
    await page.waitForTimeout(3000);
    ```
 4. Verify the last `.Message.own` in the chat shows the file name / media bubble (and no upload error). Never re-send without checking first.
