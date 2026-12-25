@@ -1,7 +1,7 @@
 ---
 name: email-web
 description: "Email through the user's own logged-in Chrome via MCP browse: Mail.ru, Yandex Mail (Yandex 360), and Gmail - check account, read inbox/threads, search by sender/subject/date range, write/reply/forward, attach and send files, download attachments, transcribe audio attachments. Load before any email task."
-version: 1.1.2
+version: 1.1.4
 author: shhuzen
 license: MIT
 platforms: [windows, macos, linux]
@@ -17,7 +17,7 @@ Always use the user's real Chrome with existing logins and cookies. Never ask fo
 ## Direct URLs (open directly instead of hunting menus)
 
 - **Mail.ru:** Inbox `https://e.mail.ru/inbox/`, Sent `https://e.mail.ru/sent/`, Search `https://e.mail.ru/search/?q_query=<urlencoded>`
-- **Yandex Mail / Yandex 360:** Inbox `https://mail.yandex.ru/`, Sent `https://mail.yandex.ru/#sent`, Disk `https://disk.yandex.ru/client/disk`
+- **Yandex Mail / Yandex 360:** Inbox `https://mail.yandex.ru/`, Compose `https://mail.yandex.ru/#compose`, Sent `https://mail.yandex.ru/#sent`, Search `https://mail.yandex.ru/#search?request=<urlencoded>`, Account email `https://id.yandex.ru/`, Disk `https://disk.yandex.ru/client/disk`
 - **Gmail:** Inbox `https://mail.google.com/mail/u/0/#inbox` (other accounts: `/u/1/`, `/u/2/`), Sent `#sent`, Drive `https://drive.google.com/drive/my-drive`
 
 ## Safety rules (never skip)
@@ -32,7 +32,7 @@ Always use the user's real Chrome with existing logins and cookies. Never ask fo
 
 - Reuse an already open tab for that provider (`tabs` list) instead of opening duplicates.
 - **Mail.ru:** check the top-right account email / avatar chip (`ph-project__user-name` or snapshot header). If multiple Mail.ru mailboxes exist, click the avatar to switch.
-- **Yandex Mail:** check the account email/chip in the header (top-left/top-right).
+- **Yandex Mail / 360:** the account button opens a cross-origin Yandex ID iframe so the email often isn't in `mail.yandex.ru` DOM. Fastest reliable way: open `https://id.yandex.ru/` (shows the active email in plain text on the first screen!), then navigate to `https://mail.yandex.ru/`.
 - **Gmail:** check the email in top-right avatar / `snapshot()`. Switch `/u/0/`, `/u/1/`, `/u/2/` by URL and re-verify.
 
 ## Read inbox, search, and DATE ranges
@@ -40,12 +40,14 @@ Always use the user's real Chrome with existing logins and cookies. Never ask fo
 Keep every `page.evaluate()` return compact (<= 8000 chars): only sender, subject, date, attachment flag, and short snippet. Never dump full raw HTML.
 
 - **Mail.ru:**
+  - Note: `e.mail.ru` often mounts the mailbox inside an `iframe` (`page.locator('iframe').first().contentFrame()`). Check whether inbox rows live in `page` or that `contentFrame()`. Also the left folder sidebar (`Входящие`) stays visible even when a letter is open!
   - Read inbox rows via `snapshot({ interactive: true })` or compact `page.evaluate()` over message list links (`a.llc` / `[data-testid="letter-list-item"]`).
   - Search: open `https://e.mail.ru/search/?q_query=<query>` or use the search box at top; filter results by visible date column for date-range tasks (scroll list if older emails are needed).
   - Open letter by clicking its row ref; read full body from `.letter-body` / `article`.
 - **Yandex Mail:**
-  - Read inbox rows via `snapshot()` or `page.evaluate()` on message list items (`.mail-MessageSnippet-Item` / `[data-testid*="message"]`).
-  - Search: focus top search input, type query (supports sender, subject, words), press `Enter`; filter by date or use date filter chips in the search bar.
+  - Read inbox rows via `snapshot()` or `page.evaluate()` on message list items (`.qa-MessagesListItem` / `.mail-MessageSnippet-Item` / `[data-testid*="message"]`).
+  - Search: navigate directly to `https://mail.yandex.ru/#search?request=<urlencoded>` or focus `input.textinput__control`, type query, press `Enter`; filter visible rows by date for date ranges.
+  - Compose: navigate directly to `https://mail.yandex.ru/#compose` (or click `"Написать"`), wait 2 s, then take `snapshot({ interactive: true })` to get exact refs for To, Subject, Body, and Send (do NOT guess `[data-qa]` selectors!).
 - **Gmail:**
   - Use Gmail's exact search operators directly in the search box or URL `#search/<query>`:
     `from:sender@example.com`, `subject:"word"`, `has:attachment`, `after:2026/12/01 before:2026/12/25`.
