@@ -1,7 +1,7 @@
 ---
 name: telegram-web
 description: "Telegram via Telegram Web in the user's own Chrome (MCP browse): multi-account switch, read 1 or multiple chats, date ranges, forum topics, send text and files/photos, download media, transcribe voice messages. Load before any Telegram task."
-version: 1.1.3
+version: 1.1.4
 author: shhuzen
 license: MIT
 platforms: [windows, macos, linux]
@@ -30,9 +30,9 @@ If Telegram Web shows a login/QR screen, hand off to the user (`handoff()`) to s
 
 Never trust a remembered account list - read it from the page:
 1. Reuse an open `web.telegram.org/a/` tab (`tabs` list) or open `https://web.telegram.org/a/`.
-2. Click menu (`await page.getByRole('button', { name: 'Open menu' }).click()`), wait 500 ms, and read the account rows at the top of the menu.
-3. The VERY FIRST account row (`index 0`) is the active account (e.g. if you see `q`, then `shhuzen`, then `عبد الله بن عمر`, then `q` is active and `shhuzen` is NOT active yet!).
-4. To switch, either click the target account row directly in the open menu OR `await page.goto('https://web.telegram.org/a/?account=N', { waitUntil: 'domcontentloaded' })`, then reopen the menu to verify the target account is now `index 0`. Press `Escape` to close the menu.
+2. Click menu (`await page.getByRole('button', { name: 'Open menu' }).click()`), wait 600 ms, and read `#portals .account-menu-item .fullName` (ordered array).
+3. `index 0` is the active account (e.g. if `['q', 'shhuzen', '...']`, then `q` is active and `shhuzen` is NOT active yet!).
+4. To switch, either click the target account row directly in the open menu OR `await page.goto('https://web.telegram.org/a/?account=N', { waitUntil: 'domcontentloaded' })` and wait 3500 ms (account switch reloads the SPA), then reopen the menu to verify the target account is `index 0`. Close the menu by clicking `.MenuPortal .backdrop` (do NOT press `Escape` when a chat is open - in Telegram Web `/a/` `Escape` closes the open chat!).
 
 ## Find a chat, contact, or group across ALL accounts
 
@@ -80,8 +80,10 @@ Telegram Web `/a/` does NOT keep `<input type="file">` in the DOM (even after cl
 2. Encode the local file to base64 in terminal (e.g. `python3 -c "import base64,pathlib; print(base64.b64encode(pathlib.Path(r'C:/path/to/file.ext').read_bytes()).decode())"`).
 3. In ONE `browse.execute` call, paste the `File` into `#editable-message-text`, wait for the `#portals` send modal, enter optional caption into `#editable-message-text-modal`, and click `#portals button.primary` (Send):
    ```js
-   await page.keyboard.press('Escape'); // dismiss any leftover MenuPortal backdrop
-   await page.waitForTimeout(300);
+   // NEVER press Escape while a chat is open - Telegram Web /a/ closes the chat on Escape!
+   // If a MenuPortal backdrop is open, dismiss it by clicking the backdrop instead:
+   await page.evaluate(() => document.querySelector('.MenuPortal .backdrop')?.click());
+   await page.waitForTimeout(200);
    const b64 = '<BASE64_HERE>';
    await page.evaluate(async ({ b64, name, mime }) => {
      const bin = atob(b64);
