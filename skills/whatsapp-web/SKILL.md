@@ -108,5 +108,7 @@ Only when the task explicitly targets a second number signed into WhatsApp Deskt
 
 ## General browse discipline
 
+- Call `snapshot()` directly as a global function - NEVER `page.snapshot()`.
+- Batch multi-step sequences (search -> click -> wait -> extract DOM) inside ONE `execute` call instead of 1 click per call - much faster and avoids loop-guard limits.
 - Always re-`snapshot()` after navigation or popup open.
 - Close tabs you opened when finished.

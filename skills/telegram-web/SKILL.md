@@ -37,7 +37,8 @@ Never trust a remembered account list - read it from the page:
 ## Find a chat, contact, or group across ALL accounts
 
 Contacts may be saved in another language/script (e.g. Arabic or nickname) or under a different account:
-1. Click the search input (`input[placeholder*="Search"]` or textbox `"Search"` from `snapshot()`), type a short part of the name (`delay: 60`), wait 2-3 s.
+1. Click the left global search input `#telegram-search-input` (avoid generic `input[placeholder*="Search"]`, which matches 2 inputs when in-chat search is open), type a short part of the name (`delay: 60`), wait 2-3 s.
+   *(Tip: To open Saved Messages, either press `Escape` to exit search and click `Open menu` -> `Saved Messages`, or type `Saved Messages` / `Избранное` in `#telegram-search-input`. Do NOT use `#me` hash - Web `/a/` drops it.)*
 2. Check local results under "Chats and contacts" (skip "Global search" public channels unless asked). Match by name and member hint.
 3. Click the chat row (if normal click fails, scroll row into view and `mouse.click` its center or click `.ListItem-button`).
 4. Verify header: `document.querySelector('.MiddleHeader .fullName')?.innerText`.
@@ -55,7 +56,7 @@ If clicking a result does not open `.MessageList` within 3 s, navigate directly 
 
 ## Search messages ACROSS chats or INSIDE a chat
 
-- **Across all chats (global message search in active account):** click the left search input (`input[placeholder*="Search"]`), type the keyword, wait 2-3 s, then read the `"Messages"` section (below "Chats and contacts") or click the `"Messages"` search tab. Each row shows chat name, date, and snippet; click a row to jump to that message. Repeat across `?account=N` if the account is unspecified.
+- **Across all chats (global message search in active account):** click `#telegram-search-input`, type the keyword, wait 2-3 s, then read the `"Messages"` section (below "Chats and contacts") or click the `"Messages"` search tab. Each row shows chat name, date, and snippet; click a row to jump to that message. Repeat across `?account=N` if the account is unspecified.
 - **Inside an open chat:** click the magnifying-glass search icon in `.MiddleHeader` (or press `Control+F` while focused in the chat), type the keyword, wait 1-2 s, read the match counter and click arrows / result rows to inspect each hit with surrounding context.
 
 ## Read a chat from DATE to DATE
@@ -108,5 +109,7 @@ Never rely on a native Windows file-picker dialog - use Playwright `setInputFile
 
 ## General browse discipline
 
+- Call `snapshot()` directly as a global function - NEVER `page.snapshot()`.
+- Batch multi-step sequences (search -> click -> wait -> extract DOM) inside ONE `execute` call instead of 1 click per call - much faster and avoids loop-guard limits.
 - Always take a fresh `snapshot()` after navigation or modal open.
 - Close tabs you opened when finished.
