@@ -1,7 +1,7 @@
 ---
 name: telegram-web
 description: "Telegram via Telegram Web in the user's own Chrome (MCP browse): multi-account switch, read 1 or multiple chats, date ranges, forum topics, send text and files/photos, download media, transcribe voice messages. Load before any Telegram task."
-version: 1.1.4
+version: 1.1.5
 author: shhuzen
 license: MIT
 platforms: [windows, macos, linux]
@@ -38,10 +38,10 @@ Never trust a remembered account list - read it from the page:
 
 Contacts may be saved in another language/script (e.g. Arabic or nickname) or under a different account:
 1. Click the left global search input `#telegram-search-input` (avoid generic `input[placeholder*="Search"]`, which matches 2 inputs when in-chat search is open), type a short part of the name (`delay: 60`), wait 2-3 s.
-   *(Tip: To open Saved Messages, either press `Escape` to exit search and click `Open menu` -> `Saved Messages`, or type `Saved Messages` / `Избранное` in `#telegram-search-input`. Do NOT use `#me` hash - Web `/a/` drops it.)*
+   *(Tip: To open Saved Messages, ONLY use `Open menu` -> `Saved Messages` / `Избранное` (wait 1.5 s after clicking). NEVER search `Saved Messages` / `Избранное` in global search - Telegram global search returns third-party spam bots named "Избранное (Saved messages) bot"! Also do NOT use `#me` hash - Web `/a/` drops it.)*
 2. Read ONLY search results inside `.LeftSearch .ListItem` (NEVER bare `.ListItem`, which matches the hidden background chat list!). Read each row's `.fullName` (not raw `innerText`, which starts with the avatar initial letter). Skip "Global Search" public channels unless asked.
 3. Click `.LeftSearch .ListItem-button` via Playwright locator `.click()` (or `mouse.click` on its `boundingBox()` center - plain DOM `row.click()` in React often does nothing).
-4. Verify header: `document.querySelector('.MiddleHeader .fullName')?.innerText`.
+4. Verify header: `document.querySelector('.MiddleHeader .fullName, .MiddleHeader h3, .MiddleHeader .title')?.innerText` (note: Saved Messages uses `h3` without `.fullName`!) and check `.MiddleHeader .status` (must NOT say `bot` / `subscribers` when expecting a personal chat or Saved Messages).
 5. If not found on the active account, switch `?account=N` across all logged-in accounts and retry with shorter parts of the name before reporting missing.
 6. **Forum groups:** left pane shows topics (e.g. Главная / Медиа / General). Click a topic row (URL becomes `#-100..._<topicId>`).
 
@@ -103,7 +103,7 @@ Telegram Web `/a/` does NOT keep `<input type="file">` in the DOM (even after cl
    await page.locator('#portals button.primary').last().click({ force: true });
    await page.waitForTimeout(3000);
    ```
-4. Verify the last `.Message.own` in the chat shows the file name / media bubble (and no upload error). Never re-send without checking first.
+4. Verify the last `.Message.own` in the chat via `m.innerText` (shows file name, size, caption, and `.message-time`) and confirm no upload error. Never re-send without checking first.
 *(Fallback if a Telegram Web version exposes `<input type="file">`: `page.locator('input[type="file"]').setInputFiles(fullPath)` also works without OS dialogs.)*
 
 ## Download files, photos, videos
