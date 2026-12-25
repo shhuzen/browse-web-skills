@@ -1,7 +1,7 @@
 ---
 name: email-web
 description: "Email through the user's own logged-in Chrome via MCP browse: Mail.ru, Yandex Mail (Yandex 360), and Gmail - check account, read inbox/threads, search by sender/subject/date range, write/reply/forward, attach and send files, download attachments, transcribe audio attachments. Load before any email task."
-version: 1.1.5
+version: 1.1.6
 author: shhuzen
 license: MIT
 platforms: [windows, macos, linux]
@@ -28,12 +28,14 @@ Always use the user's real Chrome with existing logins and cookies. Never ask fo
 4. Captchas, logins, and 2FA codes belong to the user - call `handoff()`, never try to bypass.
 5. Always report which email account you used and end with `Проверка: ...`.
 
-## Check active account (every time)
+## Check and switch active account (every time, all 3 providers)
 
+Always verify the mailbox matches what the user asked BEFORE reading or sending (never guess):
 - Reuse an already open tab for that provider (`tabs` list) instead of opening duplicates.
-- **Mail.ru:** check the top-right account email / avatar chip (`ph-project__user-name` or snapshot header). If multiple Mail.ru mailboxes exist, click the avatar to switch.
-- **Yandex Mail / 360:** the account button opens a cross-origin Yandex ID iframe so the email often isn't in `mail.yandex.ru` DOM. Fastest reliable way: open `https://id.yandex.ru/` (shows the active email in plain text on the first screen!), then navigate to `https://mail.yandex.ru/`.
-- **Gmail:** check the email in top-right avatar / `snapshot()`. Switch `/u/0/`, `/u/1/`, `/u/2/` by URL and re-verify.
+- **Mail.ru:** check the top-right account email / avatar chip (`ph-project__user-name` or snapshot header). If the user asked for another Mail.ru mailbox, click the top-right avatar -> select the requested account from the list (or `"Добавить аккаунт"` -> `handoff()` if not logged in) -> re-verify the active email.
+- **Yandex Mail / 360:** the account button in `mail.yandex.ru` opens a cross-origin Yandex ID iframe. To check AND switch accounts reliably: open `https://id.yandex.ru/` (shows active email in plain text on the first screen). If another Yandex account is requested, click the account avatar / `"Сменить аккаунт"` on `id.yandex.ru` (or in the `mail.yandex.ru` top-right menu) -> pick the requested account -> open `https://mail.yandex.ru/` and confirm the mailbox changed (note: Yandex 360 URLs carry `?uid=<id>` per account).
+- **Gmail:** check the email in top-right avatar / `snapshot()`. If another Gmail account is requested, switch by URL (`https://mail.google.com/mail/u/0/#inbox`, `/u/1/`, `/u/2/` ...), or click the top-right Google avatar to see all logged-in accounts and their `/u/N/` order, then re-verify the active email.
+- If the requested mailbox is NOT signed into Chrome at all, do NOT ask for a password - call `handoff()` or report which accounts are signed in.
 
 ## Read inbox, search, and DATE ranges
 
