@@ -1,6 +1,6 @@
 # browse-web-skills
 
-Skills that let an AI agent use **Telegram, WhatsApp and email (Gmail / Yandex Mail) through the user's own logged-in Chrome** - via a `browse` MCP server (Chrome DevTools extension). No passwords in configs, no bot APIs, no third-party session libraries. The agent works like a person at the browser: reads, writes, confirms before sending, verifies after.
+Skills that let an AI agent use **Telegram, WhatsApp, MAX (`web.max.ru`), and email (Mail.ru / Yandex Mail / Gmail) through the user's own logged-in Chrome** - via a `browse` MCP server (Chrome DevTools extension). No passwords in configs, no bot APIs, no third-party session libraries. The agent works like a person at the browser: reads, writes, attaches/downloads files, transcribes voice messages locally, confirms before sending, verifies after.
 
 Tested in daily use by a local 35B model as the brain (Hermes agent harness) and in long agent exams (21/21 tasks passed, including sending real messages on Telegram and WhatsApp and self-email).
 
@@ -15,9 +15,10 @@ Tested in daily use by a local 35B model as the brain (Hermes agent harness) and
 
 | Skill | What it does |
 |---|---|
-| [`skills/telegram-web`](skills/telegram-web/SKILL.md) | Telegram: multi-account check, find chat, read, send with verification, stuck-pane fixes, draft cleanup |
-| [`skills/whatsapp-web`](skills/whatsapp-web/SKILL.md) | WhatsApp Web: link session by QR (user), search contact, read, send with delivery markers, files and images; desktop app as optional fallback |
-| [`skills/email-web`](skills/email-web/SKILL.md) | Gmail and Yandex Mail: direct URLs, multi-account check (Gmail `/u/N/`), read inbox, compose, send with "Sent" verification, attachments |
+| [`skills/telegram-web`](skills/telegram-web/SKILL.md) | Telegram Web `/a/`: multi-account switch (`?account=N`), read 1 or multiple chats, global/in-chat search, date ranges, paste-upload files without OS dialogs, download media, offline voice (ГС) transcription |
+| [`skills/whatsapp-web`](skills/whatsapp-web/SKILL.md) | WhatsApp Web: instant active phone check, search/read 1 or multiple chats, date ranges, send text and inline-base64 files/photos, download documents/voice (ГС) and transcribe offline; desktop app fallback |
+| [`skills/email-web`](skills/email-web/SKILL.md) | Mail.ru, Yandex Mail (Yandex 360), and Gmail: multi-account check and switch (`/u/N/`, `id.yandex.ru`, avatar menu), read inbox, search by sender/date, compose/reply/forward with inline-base64 attachments, Sent verification, download attachments |
+| [`skills/max-web`](skills/max-web/SKILL.md) | MAX Web (`web.max.ru`): Svelte UI navigation/search, read 1 or multiple chats and date ranges, send text/bot commands/files without OS dialogs, download media and transcribe voice messages offline |
 
 Common rules baked into all three:
 
@@ -35,12 +36,21 @@ Common rules baked into all three:
 
 ### Hermes agent
 
-Copy each skill folder into your Hermes skills directory and restart the gateway:
+Point `skills.external_dirs` in `~/.hermes/config.yaml` directly to your local clone (so `git pull` updates all 4 skills automatically):
+
+```yaml
+skills:
+  external_dirs:
+    - /path/to/browse-web-skills/skills
+```
+
+Or copy each skill folder into `~/.hermes/skills/` and restart the gateway:
 
 ```bash
-cp -r skills/telegram-web  ~/.hermes/skills/   # path may differ per your setup
+cp -r skills/telegram-web  ~/.hermes/skills/
 cp -r skills/whatsapp-web  ~/.hermes/skills/
 cp -r skills/email-web     ~/.hermes/skills/
+cp -r skills/max-web       ~/.hermes/skills/
 ```
 
 Hermes picks skills up by the `SKILL.md` frontmatter (`name`, `description`).
