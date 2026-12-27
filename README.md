@@ -20,6 +20,7 @@ Tested in daily use by a local 35B model as the brain (Hermes agent harness) and
 | [`skills/email-web`](skills/email-web/SKILL.md) | Mail.ru, Yandex Mail (Yandex 360), and Gmail: multi-account check and switch (`/u/N/`, `id.yandex.ru`, avatar menu), read inbox, search by sender/date, compose/reply/forward with inline-base64 attachments, Sent verification, download attachments |
 | [`skills/max-web`](skills/max-web/SKILL.md) | MAX Web (`web.max.ru`): Svelte UI navigation/search, read 1 or multiple chats and date ranges, send text/bot commands/files without OS dialogs, download media and transcribe voice messages offline |
 | [`skills/x-bookmarks-web`](skills/x-bookmarks-web/SKILL.md) | X (`x.com`) bookmarks, read-only: user's saved posts through the logged-in Chrome, expand long posts, newest saves / last day / last 2-3 days (local first-seen cache, `scripts/xbm_cache.py`) / all time, post-date filter, bookmark search, digest |
+| [`skills/deep-research-local`](skills/deep-research-local/SKILL.md) | Sequential deep research for a local LLM on modest hardware: NO parallel subagents (KV-cache rule), question decomposition, local memory first (basic-memory, Obsidian vault, project docs), context7 for library docs, rsrc for Reddit/X/HN/YouTube, browser MCP fallback when blocked or rate-limited, yt-dlp for YouTube listings/subtitles, propose-and-install missing tools only when truly needed, grounded report with «not verified» marks |
 
 Common rules baked into all skills:
 
