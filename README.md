@@ -21,6 +21,8 @@ Tested in daily use by a local 35B model as the brain (Hermes agent harness) and
 | [`skills/max-web`](skills/max-web/SKILL.md) | MAX Web (`web.max.ru`): Svelte UI navigation/search, read 1 or multiple chats and date ranges, send text/bot commands/files without OS dialogs, download media and transcribe voice messages offline |
 | [`skills/x-bookmarks-web`](skills/x-bookmarks-web/SKILL.md) | X (`x.com`) bookmarks, read-only: user's saved posts through the logged-in Chrome, expand long posts, newest saves / last day / last 2-3 days (local first-seen cache, `scripts/xbm_cache.py`) / all time, post-date filter, bookmark search, digest |
 | [`skills/deep-research-local`](skills/deep-research-local/SKILL.md) | Sequential deep research for a local LLM on modest hardware: NO parallel subagents (KV-cache rule), question decomposition, local memory first (basic-memory, Obsidian vault, project docs), context7 for library docs, rsrc for Reddit/X/HN/YouTube, browser MCP fallback when blocked or rate-limited, yt-dlp for YouTube listings/subtitles, propose-and-install missing tools only when truly needed, grounded report with «not verified» marks |
+| [`skills/browser-recipes`](skills/browser-recipes/SKILL.md) | Ready-made browse MCP recipes for any site: open+wait, read/snapshot with refs, click/type/select, form fill with word-for-word verify before submit, console errors, failed requests, mobile/desktop layout + overflow check, screenshot baseline diff, file upload without OS dialogs, JS dialogs, login handoff, scroll-to-load, closing your tabs - atomic-tool and execute styles |
+| [`skills/github-md`](skills/github-md/SKILL.md) | GitHub README/MD style: section structure, shields.io badges from log facts, emoji sections, dark 2x charts, honest numbers, EN primary + RU mirror, the matching X post |
 
 Common rules baked into all skills:
 
@@ -54,6 +56,8 @@ cp -r skills/whatsapp-web     ~/.hermes/skills/
 cp -r skills/email-web        ~/.hermes/skills/
 cp -r skills/max-web          ~/.hermes/skills/
 cp -r skills/x-bookmarks-web  ~/.hermes/skills/
+cp -r skills/browser-recipes  ~/.hermes/skills/
+cp -r skills/github-md        ~/.hermes/skills/
 ```
 
 Hermes picks skills up by the `SKILL.md` frontmatter (`name`, `description`).
@@ -78,6 +82,9 @@ The skills are plain Markdown instructions for an agent that has a `browse`-styl
 - "Check my WhatsApp for new messages from <contact>" - reads the chat and summarizes.
 - "Send an email to <address> with subject X and text Y" - drafts, confirms, sends, verifies in Sent.
 - "Прочитай, что я сохранил в закладки X за последний день / за 2-3 дня / за всё время" - the agent opens the Bookmarks tab, reads saved posts, filters by save time (local first-seen cache) or post date, and gives a digest.
+- "Открой <сайт>, заполни форму: ..." - `browser-recipes`: the agent opens the page, snapshots the fields, fills everything, reads every value back word for word, shows you the summary and only submits after your yes, then verifies the result page.
+- "Проверь вёрстку на мобильном" - `browser-recipes`: 390x844 viewport + overflow check + console errors, then 1440x900 and a screenshot for you.
+- "Сделай красивый README для репозитория" - `github-md`: structure, badges from real logs, honest numbers, EN + RU versions.
 
 ## Safety
 
